@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- I see you there -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nyx's Log Converter</title>
+    <link rel="stylesheet" href="styles.css">
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Nyx's Log Converter</h1>
+        <p class="subtitle">Upload and Export for easy log tracking~</p>
+        
+        <div class="input-section">
+            <div class="input-tabs">
+                <button class="input-tab active" onclick="switchTab('text')">Paste Text</button>
+                <button class="input-tab" onclick="switchTab('file')">Upload File</button>
+            </div>
+            
+            <div id="textInput" class="input-content active">
+                <label for="logInput">Paste your raw RP log here:</label>
+                <textarea id="logInput" placeholder="Paste your log content here..."></textarea>
+            </div>
+            
+            <div id="fileInput" class="input-content">
+                <label>Upload your log file:</label>
+                <div class="file-upload" id="fileUpload">
+                    <input type="file" id="fileInputElement" accept=".txt,.log" onchange="handleFileUpload(event)">
+                    <div class="upload-content">
+                        <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        </svg>
+                        <div class="upload-text">Drop your log file here or click to browse</div>
+                        <div class="upload-subtext">Supports .txt files</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="controls-main">
+                <button onclick="convertLog()">Convert Log</button>
+                <button class="btn-secondary" onclick="clearAll()">Clear All</button>
+                <button onclick="exportLog()">Export HTML</button>
+                <button class="btn-secondary" onclick="showCharacterPhotos()">Manage Character Photos</button>
+            </div>
+            
+            <div class="filters">
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="showSay" checked>
+                    <span class="filter-label">Say</span>
+                </label>
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="showEmote" checked>
+                    <span class="filter-label">Emote</span>
+                </label>
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="showLOOC" checked>
+                    <span class="filter-label">LOOC</span>
+                </label>
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="showOOC" checked>
+                    <span class="filter-label">OOC</span>
+                </label>
+            </div>
+            
+            <div class="search-filter">
+                <input type="text" id="characterSearch" placeholder="Search by character name..." style="
+                    padding: 8px 12px;
+                    background: var(--card-bg);
+                    border: 1px solid var(--border-color);
+                    border-radius: 6px;
+                    color: var(--text-primary);
+                    font-size: 14px;
+                    width: 200px;
+                ">
+            </div>
+        </div>
+
+        <div id="messages"></div>
+        <div id="stats" class="stats" style="display: none;"></div>
+        
+        <!-- Add Trim Controls -->
+        <div class="trim-controls" style="display: none;" id="trimControls">
+            <h3>Trim Log Entries</h3>
+            <div class="trim-sliders">
+                <div class="trim-slider-group">
+                    <div class="trim-slider-label">
+                        <span>Remove from beginning:</span>
+                        <span class="trim-value" id="trimStartValue">0</span>
+                    </div>
+                    <input type="range" id="trimStart" class="trim-slider" min="0" max="0" value="0">
+                </div>
+                
+                <div class="trim-slider-group">
+                    <div class="trim-slider-label">
+                        <span>Remove from end:</span>
+                        <span class="trim-value" id="trimEndValue">0</span>
+                    </div>
+                    <input type="range" id="trimEnd" class="trim-slider" min="0" max="0" value="0">
+                </div>
+                
+                <div class="trim-actions">
+                    <button class="trim-reset" onclick="resetTrimming()">Reset</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="trimStats" class="stats"></div>
+
+        <!-- Character Photos Modal -->
+        <div id="characterPhotosModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Manage Character Photos</h2>
+                    <button class="modal-close" onclick="hideCharacterPhotos()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div id="characterPhotoList">
+                        <p style="text-align: center; color: var(--text-muted); font-style: italic;">Convert a log first to manage character photos.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="output-section">
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Processing your log...</p>
+            </div>
+            <div id="output">
+                <p style="text-align: center; color: var(--text-muted); font-style: italic;">Converted log will appear here...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
