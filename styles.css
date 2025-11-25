@@ -426,11 +426,49 @@ button:active {
 .emote { border-left-color: var(--warning-color); }
 .looc { border-left-color: var(--error-color); }
 .ooc { border-left-color: var(--info-color); }
+.narrate { 
+    border-left-color: #8b5cf6;
+    background: rgba(139, 92, 246, 0.03);
+    position: relative;
+}
+
+.narrate::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: linear-gradient(180deg, #8b5cf6, #a855f7, #8b5cf6);
+    border-radius: 0 2px 2px 0;
+}
 
 .say .communication-type { background: rgba(16, 185, 129, 0.2); }
 .emote .communication-type { background: rgba(245, 158, 11, 0.2); }
 .looc .communication-type { background: rgba(239, 68, 68, 0.2); }
 .ooc .communication-type { background: rgba(59, 130, 246, 0.2); }
+.narrate .communication-type { background: rgba(139, 92, 246, 0.2); }
+
+/* Special styling for narrate messages to handle HTML content */
+.narrate .log-content {
+    line-height: 1.6;
+}
+
+.narrate .log-content span[style*="color"] {
+    font-weight: 500;
+}
+
+.narrate .log-content span[style*="font-size"] {
+    display: inline-block;
+}
+
+.narrate .log-content audio {
+    width: 100%;
+    max-width: 400px;
+    margin: 8px 0;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.3);
+}
 
 /* Modal Styles */
 .modal {

@@ -132,13 +132,15 @@ function parseLog(logText) {
         if (timeMatch) {
             // Save previous entry if it exists and doesn't contain preview text
             if (currentEntry && !currentEntry.fullContent.includes('(This is a preview message. Only you can see this.)')) {
-                const message = cleanMessage(currentEntry.message);
+                const message = cleanMessage(currentEntry.message, currentEntry.isNarrate);
                 if (message) {
                     entries.push({
                         timestamp: currentEntry.timestamp,
                         characterName: currentEntry.characterName,
+                        originalCharacter: currentEntry.originalCharacter,
                         communicationType: currentEntry.communicationType,
                         message: message,
+                        isNarrate: currentEntry.isNarrate || false,
                         id: entries.length
                     });
                 }
@@ -155,12 +157,17 @@ function parseLog(logText) {
                 const communicationType = contentMatch[2].toLowerCase();
                 const message = contentMatch[3];
                 
+                // Special handling for Narrate messages - they don't display the speaker
+                const isNarrate = communicationType === 'narrate';
+                
                 currentEntry = {
                     timestamp,
-                    characterName,
+                    characterName: isNarrate ? 'Narrator' : characterName, // Use generic "Narrator" for narrate messages
+                    originalCharacter: characterName, // Keep track of original speaker for debug purposes
                     communicationType,
                     message: message,
-                    fullContent: content // Keep track of full content for preview detection
+                    fullContent: content, // Keep track of full content for preview detection
+                    isNarrate: isNarrate
                 };
             } else {
                 currentEntry = null; // Invalid format, skip
@@ -174,13 +181,15 @@ function parseLog(logText) {
     
     // Don't forget the last entry
     if (currentEntry && !currentEntry.fullContent.includes('(This is a preview message. Only you can see this.)')) {
-        const message = cleanMessage(currentEntry.message);
+        const message = cleanMessage(currentEntry.message, currentEntry.isNarrate);
         if (message) {
             entries.push({
                 timestamp: currentEntry.timestamp,
                 characterName: currentEntry.characterName,
+                originalCharacter: currentEntry.originalCharacter,
                 communicationType: currentEntry.communicationType,
                 message: message,
+                isNarrate: currentEntry.isNarrate || false,
                 id: entries.length
             });
         }
@@ -189,7 +198,28 @@ function parseLog(logText) {
     return entries;
 }
 
-function cleanMessage(message) {
+function cleanMessage(message, isNarrate = false) {
+    // For narrate messages, preserve all HTML formatting to maintain visual appearance
+    if (isNarrate) {
+        // Convert SigroganaLegends font tags to standard HTML
+        message = message.replace(/<font size=([^>]*)>/g, '<span style="font-size: $1em;">');
+        message = message.replace(/<font color=([^>]*)>/g, '<span style="color: $1;">');
+        message = message.replace(/<\/font>/g, '</span>');
+        
+        // Preserve audio tags with proper attributes (important for functionality)
+        message = message.replace(/<audio([^>]*?)control>/g, '<audio$1 controls>');
+        message = message.replace(/<audio([^>]*?)controls>/g, '<audio$1 controls>');
+        
+        // Preserve line breaks and formatting
+        message = message.replace(/\n/g, '<br>');
+        
+        // Clean up only minimal whitespace but preserve formatting
+        message = message.trim();
+        
+        return message;
+    }
+    
+    // For non-narrate messages, use original cleaning logic
     // Preserve color span tags while removing other HTML
     message = message.replace(/<span class="clr_([^"]+)"[^>]*>/g, '<span class="clr_$1">');
     message = message.replace(/<\/span>/g, '</span>');
@@ -231,16 +261,19 @@ function displayLog() {
         const entryDiv = document.createElement('div');
         entryDiv.className = `log-entry ${entry.communicationType}`;
         
-        // Check if character has a photo
-        const avatarHtml = characterPhotos[entry.characterName] 
-            ? `<img src="${characterPhotos[entry.characterName]}" alt="${entry.characterName}" class="character-avatar">` 
+        // Check if character has a photo (only for non-narrate messages)
+        const avatarHtml = (!entry.isNarrate && characterPhotos[entry.originalCharacter || entry.characterName]) 
+            ? `<img src="${characterPhotos[entry.originalCharacter || entry.characterName]}" alt="${entry.originalCharacter || entry.characterName}" class="character-avatar">` 
             : '';
+        
+        // For narrate messages, don't show character name
+        const characterDisplay = entry.isNarrate ? '' : `<span class="character-name">${entry.characterName}</span>`;
         
         entryDiv.innerHTML = `
             <div class="log-header">
                 ${avatarHtml}
                 <span class="timestamp">${entry.timestamp}</span>
-                <span class="character-name">${entry.characterName}</span>
+                ${characterDisplay}
                 <span class="communication-type">${entry.communicationType}</span>
             </div>
             <div class="log-content">${entry.message}</div>
@@ -348,6 +381,7 @@ function showStats() {
         <div class="stat-item">Emote: <span class="stat-value">${byType.emote || 0}</span></div>
         <div class="stat-item">LOOC: <span class="stat-value">${byType.looc || 0}</span></div>
         <div class="stat-item">OOC: <span class="stat-value">${byType.ooc || 0}</span></div>
+        <div class="stat-item">Narrate: <span class="stat-value">${byType.narrate || 0}</span></div>
         <div class="stat-item">Unique Characters: <span class="stat-value">${uniqueCharacters.size}</span></div>
     `;
     stats.style.display = 'flex';
@@ -382,6 +416,8 @@ function exportLog() {
     const trimmedEntries = applyTrimming(filteredEntries); // Apply trimming to get final entries
     const timestamp = new Date().toISOString().slice(0, 19).replace(/[:]/g, '-');
     
+    // Note: HTML export preserves interactive elements like audio players in narrate messages
+    // PDF export would break audio functionality - HTML is recommended for full feature support
     let html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -493,11 +529,49 @@ function exportLog() {
         .emote { border-left-color: #f59e0b; }
         .looc { border-left-color: #ef4444; }
         .ooc { border-left-color: #3b82f6; }
+        .narrate { 
+            border-left-color: #8b5cf6;
+            background: rgba(139, 92, 246, 0.03);
+            position: relative;
+        }
+
+        .narrate::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(180deg, #8b5cf6, #a855f7, #8b5cf6);
+            border-radius: 0 2px 2px 0;
+        }
 
         .say .communication-type { background: rgba(16, 185, 129, 0.2); }
         .emote .communication-type { background: rgba(245, 158, 11, 0.2); }
         .looc .communication-type { background: rgba(239, 68, 68, 0.2); }
         .ooc .communication-type { background: rgba(59, 130, 246, 0.2); }
+        .narrate .communication-type { background: rgba(139, 92, 246, 0.2); }
+        
+        /* Special styling for narrate messages to handle HTML content */
+        .narrate .log-content {
+            line-height: 1.6;
+        }
+
+        .narrate .log-content span[style*="color"] {
+            font-weight: 500;
+        }
+
+        .narrate .log-content span[style*="font-size"] {
+            display: inline-block;
+        }
+
+        .narrate .log-content audio {
+            width: 100%;
+            max-width: 400px;
+            margin: 8px 0;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+        }
         
         /*  Color span classes with readable contrast */
         .clr_red { color: #ff6b6b; font-weight: 500; }
